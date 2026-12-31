@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState, type PointerEvent } from 'react'
 
 const controls = [
   { key: 'radius', label: 'Corner', min: 0, max: 32, unit: 'px' },
@@ -13,15 +13,39 @@ export function DrawnToBuilt() {
   const [values, setValues] = useState<Values>({ radius: 12, padding: 36, width: 100 })
   const [saved, setSaved] = useState(false)
   const { radius, padding, width } = values
+  const pull = useRef<{ x: number; padding: number; side: 1 | -1 } | null>(null)
+
+  // The drawing is centred, so pulling a side out by one pixel is one pixel of padding.
+  const onPullStart = (event: PointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    const box = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    pull.current = { x: event.clientX, padding, side: event.clientX < box.x + box.width / 2 ? -1 : 1 }
+  }
+  const onPull = (event: PointerEvent<HTMLDivElement>) => {
+    if (!pull.current) return
+    const next = pull.current.padding + (event.clientX - pull.current.x) * pull.current.side
+    setValues((current) => ({ ...current, padding: Math.round(Math.min(56, Math.max(16, next))) }))
+  }
   const shape = { borderRadius: radius, paddingInline: padding, fontStretch: `${width}%` }
 
   return (
     <article>
       <div className="grid gap-3 md:grid-cols-2">
         <div className="flex min-h-72 flex-col gap-6 bg-blush p-5 text-claret sm:min-h-88 sm:p-8">
-          <h4 className="text-title font-semibold">Drawn</h4>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+            <h4 className="text-title font-semibold">Drawn</h4>
+            <p>Pull a side, or use the sliders</p>
+          </div>
           <div className="grid flex-1 place-items-center" aria-hidden>
-            <div className="redline">
+            <div
+              className="redline"
+              onPointerDown={onPullStart}
+              onPointerMove={onPull}
+              onLostPointerCapture={() => {
+                pull.current = null
+              }}
+            >
               <span className="demo-button redline-button" style={shape}>
                 Save
               </span>

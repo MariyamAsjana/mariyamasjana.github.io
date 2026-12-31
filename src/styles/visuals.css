@@ -240,6 +240,9 @@
   }
   .redline {
     position: relative;
+    cursor: ew-resize;
+    touch-action: pan-y;
+    user-select: none;
     margin-block: 2rem;
   }
   .redline-button {

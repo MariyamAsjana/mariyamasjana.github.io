@@ -107,10 +107,11 @@
      the container queries below give the same result in steps without it.
      On phones the outline sits under the name so both stay large. */
   .resizer {
-    --fraction: 0.9;
+    --start: 0.9;
+    --fraction: var(--start);
     display: grid;
     grid-template-columns: calc((100% - 1.75rem) * var(--fraction)) 1.75rem minmax(0, 1fr);
-    grid-template-rows: 17rem 11rem;
+    grid-template-rows: 17rem 19rem;
   }
   .resizer-gap {
     background: var(--color-blush);
@@ -118,17 +119,17 @@
   .resizer-outline {
     grid-column: 1 / -1;
     display: flex;
-    align-items: center;
-    gap: 1.25rem;
+    flex-direction: column;
+    gap: 1rem;
     min-width: 0;
     overflow: hidden;
-    padding: 1rem;
+    padding: 1.25rem 1rem 0.75rem;
     background: var(--color-pink);
     color: var(--color-claret);
   }
   @media (min-width: 640px) {
     .resizer {
-      --fraction: 0.7;
+      --start: 0.56;
       grid-template-rows: clamp(19rem, 48svh, 28rem);
     }
     .resizer-gap {
@@ -136,17 +137,72 @@
     }
     .resizer-outline {
       grid-column: auto;
-      flex-direction: column;
-      align-items: stretch;
-      padding: 1.25rem 1.5rem;
+      padding: 1.25rem 1.5rem 0.75rem;
     }
   }
-  .letter {
+  @media (min-width: 1024px) {
+    .resizer {
+      --start: 0.64;
+    }
+  }
+  @media (min-width: 1280px) {
+    .resizer {
+      --start: 0.7;
+    }
+  }
+  .letter-stage {
+    position: relative;
     flex: 1 1 0;
     min-width: 0;
     min-height: 0;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .letter {
+    position: absolute;
+    inset: 0;
+    width: 100%;
     height: 100%;
     overflow: visible;
+  }
+  /* Sits on the right edge of the letter. The touch area is wider than the visible line and grip. */
+  .letter-handle {
+    --ring: transparent;
+    position: absolute;
+    inset-block: 0;
+    left: -0.625rem;
+    display: grid;
+    place-items: center;
+    width: 3rem;
+    visibility: hidden;
+  }
+  .letter-handle[data-ready] {
+    visibility: visible;
+  }
+  .letter-handle::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    left: calc(50% - 1px);
+    width: 2px;
+    background: var(--color-claret);
+  }
+  .letter-grip {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 3rem;
+    background: var(--color-vermilion);
+    color: var(--color-ink);
+    transition: scale var(--dur-short) var(--ease-out);
+  }
+  .letter-handle:focus-visible .letter-grip {
+    outline: 3px solid var(--color-claret);
+    outline-offset: 3px;
+  }
+  .letter-stage[data-dragging] .letter-grip {
+    scale: 1.12;
   }
   .letter path {
     vector-effect: non-scaling-stroke;
@@ -182,14 +238,17 @@
       display: none;
     }
   }
-  /* Drawn becomes built: hovering the outline fills it in. */
+  /* The outline fills in while it is being changed. Its points stay visible, because they show what moves. */
   @media (hover: hover) {
-    .resizer-outline:hover .letter-shape {
-      fill-opacity: 1;
+    .letter-stage:hover .letter-shape {
+      fill-opacity: 0.12;
     }
-    .resizer-outline:hover :is(.letter-handles, .letter-controls, .letter-anchors) {
-      opacity: 0;
+    .letter-stage:hover .letter-grip {
+      scale: 1.06;
     }
+  }
+  .letter-stage[data-dragging] .letter-shape {
+    fill-opacity: 0.24;
   }
   @media (prefers-reduced-motion: no-preference) {
     .letter-shape {
@@ -203,14 +262,12 @@
     }
   }
   .resizer-caption {
-    flex: 0 1 11rem;
     font-size: var(--text-label);
     line-height: 1.4;
     font-weight: 500;
   }
   @media (min-width: 640px) {
     .resizer-caption {
-      flex: none;
       max-width: 27ch;
     }
   }
@@ -280,6 +337,9 @@
   }
   .resizer-handle:hover svg {
     transform: scaleX(1.25);
+  }
+  .resizer-handle[data-dragging] svg {
+    transform: scaleX(1.5);
   }
   /* Project names settle into their platform width when they come into view. */
   .name-web,

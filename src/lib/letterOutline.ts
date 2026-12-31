@@ -18,6 +18,8 @@ export interface Outline {
   /** Smaller markers on the control points. */
   controls: string
   viewBox: string
+  /** Left edge of the letter, in font units. */
+  left: number
 }
 
 const marker = ([x, y]: Point, size: number) =>
@@ -64,5 +66,26 @@ export function letterOutline(stretch: number): Outline {
   const left = Math.min(...xs) - pad
   const top = Math.min(...ys) - pad
   const viewBox = [left, top, Math.max(...xs) + pad - left, Math.max(...ys) + pad - top]
-  return { ...outline, viewBox: viewBox.map((n) => n.toFixed(1)).join(' ') }
+  return { ...outline, viewBox: viewBox.map((n) => n.toFixed(1)).join(' '), left: left + pad }
 }
+
+const extent = (values: number[]) => [Math.min(...values), Math.max(...values)]
+const widths = masters.map(([stretch, points]) => {
+  const [min, max] = extent(points.filter((_, i) => i % 2 === 0))
+  return [stretch, max - min]
+})
+const [lowest, highest] = extent(masters.flatMap(([, points]) => points.filter((_, i) => i % 2 === 1)))
+
+/** Vertical space the letter needs at every width, so its height stays still while it is stretched. */
+export const letterHeight = { top: -highest, height: highest - lowest }
+
+const interpolate = (value: number, from: 0 | 1) => {
+  const to = from ? 0 : 1
+  const start = value <= widths[1][from] ? 0 : 1
+  const [a, b] = [widths[start], widths[start + 1]]
+  return a[to] + ((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to])
+}
+
+/** Width of the letter in font units, and the stretch that gives a certain width. */
+export const letterWidth = (stretch: number) => interpolate(stretch, 0)
+export const stretchForWidth = (width: number) => interpolate(width, 1)
