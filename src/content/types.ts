@@ -6,7 +6,7 @@ export type Platform = 'web' | 'mobile' | 'web-and-mobile'
 
 /** One discipline within a project: a verb to scan, and the detail behind it. */
 export interface Contribution {
-  did: 'Designed' | 'Developed' | 'Implemented' | 'Integrated'
+  did: 'Designed' | 'Developed' | 'Implemented' | 'Integrated' | 'Contributed'
   detail: string
 }
 

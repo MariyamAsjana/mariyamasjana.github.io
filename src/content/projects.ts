@@ -20,15 +20,15 @@ export const projects: Project[] = [
       'KnanayaWeddings case study: UI/UX design and full-stack development of a matrimony website and mobile application, by Mariyam Asjana.',
     employer: EMPLOYER,
     role: 'UI/UX design and full-stack development',
-    status: 'Android production release',
+    status: 'Live on the web and Google Play',
     platformLabel: 'Website and mobile app',
     stack: ['Figma', 'React.js', 'React Native', 'Node.js', 'PostgreSQL', 'MySQL'],
     matrix: {
       design: { did: 'Designed', detail: 'Web and mobile screens, layouts, components and user flows in Figma' },
       frontend: { did: 'Developed', detail: 'The website in React.js and the mobile app in React Native' },
       backend: {
-        did: 'Developed',
-        detail: 'Node.js services and REST APIs, with PostgreSQL, MySQL, payments and messaging services',
+        did: 'Contributed',
+        detail: 'To Node.js REST APIs and services, with PostgreSQL, MySQL, payments and messaging',
       },
     },
     blocks: [
@@ -97,7 +97,10 @@ export const projects: Project[] = [
         ],
       },
     ],
-    links: [],
+    links: [
+      { label: 'Visit the website', href: 'https://www.knanayaweddings.com' },
+      { label: 'View on Google Play', href: 'https://play.google.com/store/apps/details?id=com.spurrin.knanaya' },
+    ],
   },
   {
     slug: 'experhub',
@@ -213,7 +216,6 @@ export const missingDetails: Record<string, string[]> = {
   knanayaweddings: [
     'Two or three design decisions and the reason behind each',
     'One technical challenge and how you solved it',
-    'Public website and Play Store links, if they may be shared',
     'Confirmation of which parts colleagues handled',
   ],
   experhub: [

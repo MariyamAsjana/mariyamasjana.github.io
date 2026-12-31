@@ -82,6 +82,5 @@ The sitemap, canonical links and sharing image need the public address. On Verce
 
 - [ ] Employer has approved naming the products and describing the work
 - [ ] KnanayaWeddings client has approved the case study
-- [ ] The resume PDF also says that the ExperHub Student App is live
 - [ ] You can explain how each illustration and Playground experiment works, in case an interviewer asks
 - [ ] About text reads as your own words

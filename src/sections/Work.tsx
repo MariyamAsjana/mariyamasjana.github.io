@@ -40,6 +40,7 @@ function WebAndMobileProject({ project }: { project: Project }) {
           </Title>
           <div className={toneText[project.tone]}>
             <p className="max-w-[46ch] text-lead">{project.summary}</p>
+            {project.status && <StatusLabel>{project.status}</StatusLabel>}
             <div className="mt-3">
               <ProjectLink project={project} />
             </div>

@@ -1,0 +1,17 @@
+node_modules
+dist
+.ssr
+.vercel
+*.local
+.env
+.env.*
+!.env.example
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.claude
+.hallmark
+screenshots
