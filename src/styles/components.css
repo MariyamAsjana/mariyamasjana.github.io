@@ -1,0 +1,394 @@
+@utility wrap {
+  width: 100%;
+  max-width: calc(var(--container-page) + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* The width axis is the design language: condensed is a phone, expanded is a desktop. */
+@utility type-phone {
+  font-stretch: 62%;
+}
+@utility type-mid {
+  font-stretch: 88%;
+}
+@utility type-web {
+  font-stretch: 125%;
+}
+
+@utility display {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  word-spacing: 0.07em;
+}
+
+@utility section-title {
+  font-size: var(--text-section);
+  line-height: var(--text-section--line-height);
+  font-weight: 700;
+  font-stretch: 112%;
+  letter-spacing: -0.035em;
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@layer components {
+  .link {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1.5px;
+    text-underline-offset: 0.22em;
+    text-decoration-color: color-mix(in oklch, currentColor 40%, transparent);
+    transition: text-decoration-color var(--dur-short) var(--ease-out);
+  }
+  .link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    min-height: 3.125rem;
+    padding-inline: 1.375rem;
+    border: 1.5px solid var(--color-claret);
+    border-radius: 0.375rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out);
+  }
+  .button-primary {
+    background: var(--color-claret);
+    color: var(--color-paper);
+  }
+  .button-primary:hover {
+    background: var(--color-claret-2);
+  }
+  .button-secondary {
+    color: var(--color-claret);
+  }
+  .button-secondary:hover {
+    background: var(--color-pink);
+  }
+  .button:active {
+    transform: translateY(1px);
+  }
+  .button svg {
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+  .button:hover svg {
+    transform: translateY(2px);
+  }
+  .on-dark {
+    --ring: var(--color-pistachio);
+  }
+  .on-dark .button-primary {
+    background: var(--color-pistachio);
+    border-color: var(--color-pistachio);
+    color: var(--color-ink);
+  }
+  .on-dark .button-primary:hover {
+    background: var(--color-paper);
+    border-color: var(--color-paper);
+  }
+
+  /* Hero: a panel that can be resized. JS refines --stretch and --em while dragging;
+     the container queries below give the same result in steps without it.
+     On phones the outline sits under the name so both stay large. */
+  .resizer {
+    --fraction: 0.9;
+    display: grid;
+    grid-template-columns: calc((100% - 1.75rem) * var(--fraction)) 1.75rem minmax(0, 1fr);
+    grid-template-rows: 17rem 11rem;
+  }
+  .resizer-gap {
+    background: var(--color-blush);
+  }
+  .resizer-outline {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    min-width: 0;
+    overflow: hidden;
+    padding: 1rem;
+    background: var(--color-pink);
+    color: var(--color-claret);
+  }
+  @media (min-width: 640px) {
+    .resizer {
+      --fraction: 0.7;
+      grid-template-rows: clamp(19rem, 48svh, 28rem);
+    }
+    .resizer-gap {
+      display: none;
+    }
+    .resizer-outline {
+      grid-column: auto;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 1.25rem 1.5rem;
+    }
+  }
+  .letter {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: visible;
+  }
+  .letter path {
+    vector-effect: non-scaling-stroke;
+  }
+  .letter-shape {
+    fill: var(--color-claret);
+    fill-opacity: 0;
+    stroke: var(--color-claret);
+    stroke-width: 2.5;
+    transition: fill-opacity 420ms var(--ease-out);
+  }
+  .letter-handles {
+    fill: none;
+    stroke: var(--color-claret);
+    stroke-opacity: 0.35;
+  }
+  .letter-controls {
+    fill: var(--color-claret);
+  }
+  .letter-anchors {
+    fill: var(--color-pistachio);
+    stroke: var(--color-claret);
+    stroke-width: 1.5;
+  }
+  .letter-handles,
+  .letter-controls,
+  .letter-anchors {
+    transition: opacity 420ms var(--ease-out);
+  }
+  @media (max-width: 639px) {
+    .letter-controls,
+    .letter-handles {
+      display: none;
+    }
+  }
+  /* Drawn becomes built: hovering the outline fills it in. */
+  @media (hover: hover) {
+    .resizer-outline:hover .letter-shape {
+      fill-opacity: 1;
+    }
+    .resizer-outline:hover :is(.letter-handles, .letter-controls, .letter-anchors) {
+      opacity: 0;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .letter-shape {
+      stroke-dasharray: 1;
+      animation: draw 1100ms var(--ease-out) backwards;
+    }
+    .letter-handles,
+    .letter-controls,
+    .letter-anchors {
+      animation: appear 420ms 800ms var(--ease-out) backwards;
+    }
+  }
+  .resizer-caption {
+    flex: 0 1 11rem;
+    font-size: var(--text-label);
+    line-height: 1.4;
+    font-weight: 500;
+  }
+  @media (min-width: 640px) {
+    .resizer-caption {
+      flex: none;
+      max-width: 27ch;
+    }
+  }
+  .resizer-frame {
+    container-type: size;
+    min-width: 0;
+    background: var(--color-claret);
+    color: var(--color-pink);
+    overflow: hidden;
+  }
+  .resizer-name {
+    --stretch: 125%;
+    --em: 5.12;
+    --bearing: 0.075;
+    font-size: min(calc((100cqi - 2 * var(--pad)) / var(--em)), 31cqb);
+    font-stretch: var(--stretch);
+    line-height: 0.86;
+  }
+  @container (max-width: 820px) {
+    .resizer-name {
+      --stretch: 100%;
+      --em: 4;
+      --bearing: 0.055;
+    }
+  }
+  @container (max-width: 480px) {
+    .resizer-name {
+      --stretch: 70%;
+      --em: 3.05;
+      --bearing: 0.025;
+    }
+  }
+  .resizer-inner {
+    --pad: clamp(1rem, 3cqi, 2.25rem);
+    padding: var(--pad);
+  }
+  .resizer-roles {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+  }
+  @container (min-width: 560px) {
+    .resizer-roles {
+      flex-direction: row;
+      justify-content: space-between;
+      gap: 1.5rem;
+    }
+  }
+  .resizer-handle {
+    position: relative;
+    display: grid;
+    place-items: center;
+    background: var(--color-vermilion);
+    color: var(--color-ink);
+    cursor: ew-resize;
+    touch-action: pan-y;
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  /* A wider hit area than the visible bar. */
+  .resizer-handle::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.625rem;
+  }
+  .resizer-handle svg {
+    transition: transform var(--dur-short) var(--ease-out);
+  }
+  .resizer-handle:hover svg {
+    transform: scaleX(1.25);
+  }
+  /* Project names settle into their platform width when they come into view. */
+  .name-web,
+  .name-phone {
+    transition: font-stretch var(--dur-long) var(--ease-out);
+  }
+  .name-web {
+    font-stretch: 125%;
+  }
+  .name-phone {
+    font-stretch: 62%;
+  }
+  .pending .name-web {
+    font-stretch: 78%;
+  }
+  .pending .name-phone {
+    font-stretch: 100%;
+  }
+  @media (hover: hover) {
+    .project:hover .name-web {
+      font-stretch: 112%;
+    }
+    .project:hover .name-phone {
+      font-stretch: 74%;
+    }
+    .project:hover .media-lift {
+      transform: translateY(-0.5rem);
+    }
+  }
+  .media-lift {
+    transition: transform 420ms var(--ease-out);
+  }
+
+  /* Panels open from their left edge, like the hero panel being dragged wider. */
+  .opens {
+    transition: clip-path 900ms var(--ease-out) var(--delay, 0ms);
+    clip-path: inset(0);
+  }
+  .pending .opens {
+    clip-path: inset(0 65% 0 0);
+  }
+
+  /* Media spaces. The placeholder only exists while running locally. */
+  .media-placeholder {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.75rem;
+    width: 100%;
+    padding: clamp(0.875rem, 4cqi, 1.5rem);
+    border: 2px dashed currentColor;
+    font-size: var(--text-label);
+    line-height: 1.35;
+  }
+
+  /* The whole project is clickable; the link itself carries the name. */
+  .project {
+    position: relative;
+  }
+  .project-link::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  .project:has(.project-link:focus-visible) {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+  .project-link:focus-visible {
+    outline: none;
+  }
+
+  .matrix-row > * {
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  @media (hover: hover) {
+    .matrix-row:hover > * {
+      background: var(--color-blush);
+    }
+  }
+
+  .fit {
+    container-type: inline-size;
+  }
+
+  .email-link {
+    font-size: min(calc(100cqi / 14.3), 3.25rem);
+    font-stretch: 125%;
+    transition: font-stretch var(--dur-long) var(--ease-out);
+  }
+  .email-link:hover {
+    font-stretch: 100%;
+  }
+  @container (max-width: 640px) {
+    .email-link {
+      font-size: min(calc(100cqi / 7.7), 3.25rem);
+      font-stretch: 62%;
+    }
+    .email-link:hover {
+      font-stretch: 62%;
+    }
+  }
+
+  .menu-panel {
+    transform-origin: top;
+  }
+}
+
+::view-transition-group(*) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

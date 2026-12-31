@@ -1,0 +1,50 @@
+/* Design tokens. Change colours, type and motion here; components read these names. */
+@theme {
+  --color-*: initial;
+  --color-paper: oklch(97% 0.006 340);
+  --color-paper-2: oklch(93.5% 0.012 345);
+  --color-rule: oklch(84% 0.022 350);
+  --color-ink: oklch(23% 0.055 8);
+  --color-muted: oklch(45% 0.045 8);
+  --color-claret: oklch(33% 0.115 10);
+  --color-claret-2: oklch(41% 0.13 11);
+  --color-pink: oklch(86% 0.068 355);
+  --color-blush: oklch(92.5% 0.034 354);
+  /* Accents, used sparingly. Pistachio: anchor points and the contact button.
+     Vermilion: the drag handle and the app status label. */
+  --color-pistachio: oklch(89% 0.115 122);
+  --color-vermilion: oklch(69% 0.195 37);
+  --color-focus: oklch(52% 0.21 25);
+
+  --font-sans: 'Archivo Variable', 'Arial Nova', 'Helvetica Neue', sans-serif;
+
+  --font-code: ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+
+  --text-label: 1rem;
+  --text-label--line-height: 1.45;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-lead: clamp(1.125rem, 0.2vw + 1.05rem, 1.25rem);
+  --text-lead--line-height: 1.5;
+  --text-title: clamp(1.25rem, 0.4vw + 1.12rem, 1.5625rem);
+  --text-title--line-height: 1.2;
+  --text-statement: clamp(1.5rem, 1vw + 1.2rem, 2.125rem);
+  --text-statement--line-height: 1.18;
+  --text-hero: clamp(1.875rem, 1.9vw + 1.3rem, 3rem);
+  --text-hero--line-height: 1.08;
+  --text-section: clamp(2.125rem, 1.9vw + 1.6rem, 3.375rem);
+  --text-section--line-height: 1;
+
+  --breakpoint-xs: 30rem;
+  --container-page: 87rem;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root {
+  --dur-short: 220ms;
+  --dur-long: 700ms;
+  --gutter: clamp(1rem, 4vw, 2.5rem);
+  --section: clamp(4.5rem, 8vw, 8rem);
+  --nav-height: 4.5rem;
+}

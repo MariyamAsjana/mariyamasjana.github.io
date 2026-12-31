@@ -1,0 +1,376 @@
+/* Concept illustrations and Playground experiments.
+   Shapes start drawn (outline) and become built (solid), like the letter in the hero. */
+@property --tab-left {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+@property --tab-right {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 0%;
+}
+
+@layer components {
+  .shape {
+    fill: transparent;
+    stroke: var(--color-claret);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+    transition:
+      fill 380ms var(--ease-out),
+      stroke 380ms var(--ease-out);
+  }
+  .stroke-line {
+    fill: none;
+    stroke: var(--color-claret);
+    stroke-width: 2;
+    transition: stroke 380ms var(--ease-out);
+  }
+  .stroke-line[stroke-width='3'] {
+    stroke-width: 3;
+  }
+  .stroke-line[stroke-width='6'] {
+    stroke-width: 6;
+  }
+  .stroke-line[stroke-width='8'] {
+    stroke-width: 8;
+  }
+
+  /* Matching */
+  .concept-card,
+  .concept-screen {
+    display: block;
+    transition: transform 320ms var(--ease-out);
+  }
+  .concept-card .stroke-line {
+    stroke-width: 4;
+  }
+  .concept-card .shape-body {
+    fill: var(--color-pink);
+  }
+  .concept-card.is-built .shape-body {
+    fill: var(--color-blush);
+  }
+  .concept-card.is-built .shape-tile {
+    fill: var(--color-claret);
+  }
+  .concept-card.is-built .shape-mark {
+    fill: var(--color-pink);
+    stroke: var(--color-pink);
+  }
+  .match-line {
+    fill: none;
+    stroke: var(--color-claret);
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    animation: draw 700ms var(--ease-out) backwards;
+  }
+  .match-knot {
+    fill: var(--color-pistachio);
+    stroke: var(--color-claret);
+    stroke-width: 1.5;
+  }
+  .lens-mark {
+    fill: var(--color-claret);
+    stroke: var(--color-claret);
+    animation: appear 380ms 260ms var(--ease-out) backwards;
+  }
+
+  /* Messages */
+  .bubble {
+    transition:
+      opacity 420ms var(--ease-out),
+      transform 420ms var(--ease-out);
+  }
+  .bubble.is-waiting {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  .send-button {
+    transition: background-color var(--dur-short) var(--ease-out);
+  }
+  .send-button svg {
+    transition: transform 320ms var(--ease-out);
+  }
+  .send-button[aria-pressed='true'] svg {
+    transform: rotate(180deg);
+  }
+  .send-button:hover {
+    background: var(--color-paper);
+  }
+
+  /* Dashboard modules */
+  .module-drawn,
+  .module-line {
+    fill: none;
+    stroke: var(--color-pink);
+    stroke-width: 1.5;
+  }
+  .module-ghost {
+    fill: none;
+    stroke: var(--color-pink);
+    stroke-opacity: 0.35;
+    stroke-dasharray: 3 7;
+  }
+
+  /* Screens */
+  .concept-screen .stroke-on-mark {
+    stroke: var(--color-claret);
+  }
+  .concept-screen.is-built .shape-screen {
+    fill: var(--color-claret);
+  }
+  .concept-screen.is-built .shape {
+    stroke: var(--color-pink);
+  }
+  .concept-screen.is-built .stroke-line {
+    stroke: var(--color-pink);
+  }
+  .concept-screen .shape-stop {
+    fill: var(--color-blush);
+  }
+  .concept-screen.is-built .shape-stop {
+    fill: var(--color-claret);
+  }
+  .concept-screen.is-built .shape-mark {
+    fill: var(--color-pink);
+  }
+  .concept-screen.is-built .shape-accent {
+    fill: var(--color-claret);
+    stroke: var(--color-claret);
+  }
+  .concept-screen.is-built .shape-signal {
+    fill: var(--color-pistachio);
+    stroke: var(--color-pistachio);
+  }
+  .marker-active {
+    fill: var(--color-claret);
+    stroke: var(--color-claret);
+    stroke-width: 2;
+    transition: fill 380ms var(--ease-out);
+  }
+  .concept-screen.is-built .marker-active {
+    fill: var(--color-pink);
+    stroke: var(--color-pink);
+  }
+  @media (hover: hover) {
+    :is(.concept-card, .concept-screen):not(.is-built):hover {
+      transform: translateY(-4px);
+    }
+  }
+
+  /* Segmented control */
+  .stretch-tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--tab-count), minmax(0, 1fr));
+    min-width: 0;
+    border: 1.5px solid currentColor;
+    border-radius: 0.375rem;
+    font-weight: 600;
+    text-align: center;
+  }
+  .stretch-tabs label,
+  .stretch-tabs-marker span {
+    display: grid;
+    place-items: center;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+    cursor: pointer;
+  }
+  .stretch-tabs input {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .stretch-tabs:has(:focus-visible) {
+    outline: 3px solid var(--ring, var(--color-focus));
+    outline-offset: 3px;
+  }
+  .stretch-tabs-marker {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: repeat(var(--tab-count), minmax(0, 1fr));
+    pointer-events: none;
+    background: var(--color-claret);
+    color: var(--color-paper);
+    clip-path: inset(0 var(--tab-right) 0 var(--tab-left) round 0.25rem);
+    transition:
+      --tab-left 480ms var(--ease-out),
+      --tab-right 200ms var(--ease-out);
+  }
+  .stretch-tabs[data-direction='back'] .stretch-tabs-marker {
+    transition:
+      --tab-left 200ms var(--ease-out),
+      --tab-right 480ms var(--ease-out);
+  }
+  .on-dark .stretch-tabs-marker {
+    background: var(--color-pink);
+    color: var(--color-claret);
+  }
+
+  /* Drawn and built */
+  .demo-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 6rem;
+    font-size: 2.5rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .built-button {
+    background: var(--color-pink);
+    color: var(--color-claret);
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      transform var(--dur-short) var(--ease-out);
+  }
+  .built-button:hover {
+    background: var(--color-paper);
+  }
+  .built-button:active {
+    transform: scale(0.97);
+  }
+  .built-button[aria-pressed='true'] {
+    background: var(--color-pistachio);
+    color: var(--color-ink);
+  }
+  .redline {
+    position: relative;
+    margin-block: 2rem;
+  }
+  .redline-button {
+    position: relative;
+    z-index: 1;
+    outline: 1.5px solid var(--color-claret);
+    outline-offset: -1.5px;
+    color: transparent;
+    -webkit-text-stroke: 1.25px var(--color-claret);
+  }
+  .redline-padding {
+    position: absolute;
+    inset-block: 0;
+    border-inline: 1px dashed color-mix(in oklch, var(--color-claret) 55%, transparent);
+    background: color-mix(in oklch, var(--color-pink) 60%, transparent);
+  }
+  .redline-padding span {
+    position: absolute;
+    top: calc(100% + 0.375rem);
+    left: 50%;
+    translate: -50% 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  .redline-corner {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border: 1.5px solid var(--color-claret);
+    background: var(--color-pistachio);
+  }
+  .redline-corner:nth-of-type(4) {
+    top: -4px;
+    left: -4px;
+  }
+  .redline-corner:nth-of-type(5) {
+    top: -4px;
+    right: -4px;
+  }
+  .redline-corner:nth-of-type(6) {
+    bottom: -4px;
+    left: -4px;
+  }
+  .redline-corner:nth-of-type(7) {
+    right: -4px;
+    bottom: -4px;
+  }
+  .redline-radius {
+    position: absolute;
+    bottom: calc(100% + 0.5rem);
+    left: 0;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .range {
+    display: block;
+    width: 100%;
+    height: 2.75rem;
+    accent-color: var(--color-claret);
+    cursor: pointer;
+  }
+  .code {
+    font-family: var(--font-code);
+    white-space: pre-wrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Hold to delete */
+  .hold-button {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 3.5rem;
+    padding-inline: 1.75rem;
+    border: 1.5px solid var(--color-claret);
+    border-radius: 0.375rem;
+    font-weight: 600;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-touch-callout: none;
+  }
+  .hold-button[aria-disabled='true'] {
+    cursor: default;
+  }
+  .hold-fill {
+    position: absolute;
+    inset: -1.5px;
+    display: grid;
+    place-items: center;
+    border-radius: inherit;
+    background: var(--color-claret);
+    color: var(--color-paper);
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path 260ms var(--ease-out);
+  }
+  .hold-button.is-holding .hold-fill {
+    clip-path: inset(0);
+    transition: clip-path var(--hold) linear;
+  }
+  .hold-button.is-done .hold-fill {
+    clip-path: inset(0);
+  }
+
+  /* Contrast check */
+  .contrast-sample {
+    outline: 1px solid color-mix(in oklch, var(--color-claret) 20%, transparent);
+    outline-offset: -1px;
+    transition:
+      background-color var(--dur-short) var(--ease-out),
+      color var(--dur-short) var(--ease-out);
+  }
+  .swatch {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.75rem;
+    cursor: pointer;
+  }
+  .swatch > span:last-child {
+    width: 1.5rem;
+    height: 1.5rem;
+    border: 1px solid color-mix(in oklch, var(--color-claret) 45%, transparent);
+    transition: scale var(--dur-short) var(--ease-out);
+  }
+  .swatch :checked ~ span:last-child {
+    outline: 2px solid var(--color-claret);
+    outline-offset: 2px;
+  }
+  .swatch :focus-visible ~ span:last-child {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+  }
+}

@@ -1,0 +1,9 @@
+/* Hallmark · theme: custom · idea: "Two widths: expanded type is the web, condensed type is the phone" · vibe: "bold, exact, warm, made to be resized" · paper: cool near-white · display/body: Archivo Variable (width axis) · posture: full palette (claret ink and field, pink, pistachio, vermilion) · hero: resizable name panel · nav: narrow-and-wide wordmark, text links · footer: closing claret band · job: hire */
+/* Hallmark · dismissed F4 · one recipe, recoloured where the footer turns claret */
+/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V4 · weakest: R, five type widths on one page; kept because each width states a platform */
+@import '@fontsource-variable/archivo/wdth.css';
+@import 'tailwindcss';
+@import './tokens.css';
+@import './base.css';
+@import './components.css';
+@import './visuals.css';
