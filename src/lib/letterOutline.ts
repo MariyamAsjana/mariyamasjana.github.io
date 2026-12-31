@@ -9,83 +9,95 @@ const masters: [stretch: number, points: number[]][] = [
   [125, [270, -12, 222, -12, 181, -4, 140, 3, 109, 21, 78, 38, 61, 68, 43, 98, 43, 144, 43, 207, 78, 244, 113, 280, 177, 296, 240, 312, 326, 317, 411, 321, 512, 321, 512, 340, 512, 373, 496, 392, 480, 411, 448, 420, 415, 428, 363, 428, 324, 428, 292, 423, 259, 417, 240, 406, 221, 394, 221, 376, 221, 366, 64, 366, 63, 370, 63, 374, 62, 377, 62, 382, 62, 429, 97, 465, 132, 500, 202, 520, 271, 539, 374, 539, 470, 539, 536, 522, 601, 505, 635, 466, 669, 427, 669, 362, 669, 141, 669, 123, 677, 113, 684, 102, 702, 102, 754, 102, 754, 6, 742, 1, 714, -5, 686, -12, 652, -12, 606, -12, 580, -1, 553, 9, 541, 28, 529, 46, 524, 68, 516, 68, 488, 43, 450, 25, 411, 7, 366, -2, 321, -12, 270, -12, 311, 99, 339, 99, 374, 106, 408, 112, 440, 125, 472, 137, 492, 156, 512, 175, 512, 202, 512, 230, 405, 230, 336, 222, 267, 214, 233, 197, 199, 180, 199, 149, 199, 128, 216, 118, 232, 107, 258, 103, 284, 99, 311, 99]],
 ]
 
+type Point = [number, number]
+
+interface Anchor {
+  /** Positions of this dot in the point list. The first dot of a contour is also its last. */
+  at: number[]
+  /** The curve controls on both sides, which travel with the dot. */
+  carries: number[]
+}
+
+/** The dots of the outline, worked out once from the commands. */
+const anchors: Anchor[] = []
+{
+  const samePlace = (a: number, b: number) =>
+    masters.every(([, points]) => points[a * 2] === points[b * 2] && points[a * 2 + 1] === points[b * 2 + 1])
+  const add = (point: number, control?: number) => {
+    let anchor = anchors.find(({ at }) => samePlace(at[0], point))
+    if (!anchor) anchors.push((anchor = { at: [], carries: [] }))
+    anchor.at.push(point)
+    if (control !== undefined) anchor.carries.push(control)
+  }
+  let point = 0
+  for (const command of commands) {
+    if (command === 'Z') continue
+    if (command === 'Q') {
+      anchors.find(({ at }) => at.includes(point - 1))!.carries.push(point)
+      add(point + 1, point)
+      point += 2
+    } else {
+      add(point)
+      point += 1
+    }
+  }
+}
+
+export const anchorCount = anchors.length
+
+/** How far each point has been pulled from its place, as x and y pairs in font units. */
+export const noOffsets = () => masters[0][1].map(() => 0)
+
+/** The offsets after moving one dot. */
+export function moveAnchor(offsets: number[], index: number, dx: number, dy: number) {
+  const next = [...offsets]
+  for (const point of [...anchors[index].at, ...anchors[index].carries]) {
+    next[point * 2] += dx
+    next[point * 2 + 1] += dy
+  }
+  return next
+}
+
 export interface Outline {
   shape: string
-  /** Lines from each control point to its neighbours. */
-  handles: string
-  /** Square markers on the curve. */
-  anchors: string
-  /** Smaller markers on the control points. */
-  controls: string
-  viewBox: string
-  /** Left edge of the letter, in font units. */
+  /** Where each dot is. */
+  dots: Point[]
+  /** Left edge of the letter before any dot was moved. */
   left: number
 }
 
-const marker = ([x, y]: Point, size: number) =>
-  `M${(x - size / 2).toFixed(1)} ${(y - size / 2).toFixed(1)}h${size}v${size}h-${size}Z`
-
-type Point = [number, number]
-
 /** Outline at any width between 62 and 125. The y axis is flipped for SVG. */
-export function letterOutline(stretch: number): Outline {
+export function letterOutline(stretch: number, offsets?: number[]): Outline {
   const upper = stretch <= masters[1][0] ? 1 : 2
   const [fromStretch, from] = masters[upper - 1]
   const [toStretch, to] = masters[upper]
   const t = (stretch - fromStretch) / (toStretch - fromStretch)
-  const values = from.map((value, i) => (value + (to[i] - value) * t) * (i % 2 ? -1 : 1))
+  const base = from.map((value, i) => (value + (to[i] - value) * t) * (i % 2 ? -1 : 1))
+  const values = offsets ? base.map((value, i) => value + offsets[i]) : base
 
   let cursor = 0
-  let current: Point = [0, 0]
-  const next = (): Point => [values[cursor++], values[cursor++]]
-  const text = (point: Point) => `${point[0].toFixed(1)} ${point[1].toFixed(1)}`
-
-  const outline = { shape: '', handles: '', anchors: '', controls: '' }
+  const next = () => `${values[cursor++].toFixed(1)} ${values[cursor++].toFixed(1)}`
+  let shape = ''
   for (const command of commands) {
-    if (command === 'Z') {
-      outline.shape += 'Z'
-      continue
-    }
-    if (command === 'Q') {
-      const control = next()
-      const end = next()
-      outline.shape += `Q${text(control)} ${text(end)}`
-      outline.handles += `M${text(current)}L${text(control)}L${text(end)}`
-      outline.controls += marker(control, 7)
-      current = end
-    } else {
-      current = next()
-      outline.shape += command + text(current)
-    }
-    outline.anchors += marker(current, 13)
+    shape += command
+    if (command !== 'Z') shape += next()
+    if (command === 'Q') shape += ` ${next()}`
   }
 
-  const xs = values.filter((_, i) => i % 2 === 0)
-  const ys = values.filter((_, i) => i % 2 === 1)
-  const pad = 14
-  const left = Math.min(...xs) - pad
-  const top = Math.min(...ys) - pad
-  const viewBox = [left, top, Math.max(...xs) + pad - left, Math.max(...ys) + pad - top]
-  return { ...outline, viewBox: viewBox.map((n) => n.toFixed(1)).join(' '), left: left + pad }
+  return {
+    shape,
+    dots: anchors.map(({ at: [point] }) => [values[point * 2], values[point * 2 + 1]]),
+    left: Math.min(...base.filter((_, i) => i % 2 === 0)),
+  }
 }
+
+/** Square dots of a given size, as one path. */
+export const dotsPath = (dots: Point[], size: number) =>
+  dots.map(([x, y]) => `M${(x - size / 2).toFixed(1)} ${(y - size / 2).toFixed(1)}h${size}v${size}h${-size}Z`).join('')
 
 const extent = (values: number[]) => [Math.min(...values), Math.max(...values)]
-const widths = masters.map(([stretch, points]) => {
-  const [min, max] = extent(points.filter((_, i) => i % 2 === 0))
-  return [stretch, max - min]
-})
 const [lowest, highest] = extent(masters.flatMap(([, points]) => points.filter((_, i) => i % 2 === 1)))
+const [leftmost, rightmost] = extent(masters[2][1].filter((_, i) => i % 2 === 0))
 
-/** Vertical space the letter needs at every width, so its height stays still while it is stretched. */
-export const letterHeight = { top: -highest, height: highest - lowest }
-
-const interpolate = (value: number, from: 0 | 1) => {
-  const to = from ? 0 : 1
-  const start = value <= widths[1][from] ? 0 : 1
-  const [a, b] = [widths[start], widths[start + 1]]
-  return a[to] + ((value - a[from]) / (b[from] - a[from])) * (b[to] - a[to])
-}
-
-/** Width of the letter in font units, and the stretch that gives a certain width. */
-export const letterWidth = (stretch: number) => interpolate(stretch, 0)
-export const stretchForWidth = (width: number) => interpolate(width, 1)
+/** Space the letter needs at its widest, so it keeps one height while its width changes. */
+export const letterBox = { top: -highest, height: highest - lowest, width: rightmost - leftmost }

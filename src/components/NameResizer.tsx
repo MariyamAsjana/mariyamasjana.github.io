@@ -2,25 +2,30 @@ import { GripVertical } from 'lucide-react'
 import { animate } from 'motion/react'
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent } from 'react'
 import { profile } from '../content/profile'
-import { letterHeight, letterOutline, letterWidth, stretchForWidth } from '../lib/letterOutline'
+import { anchorCount, dotsPath, letterBox, letterOutline, moveAnchor, noOffsets } from '../lib/letterOutline'
 
 const HANDLE = 28
 const [firstName, lastName] = profile.name.split(' ')
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
-const initialOutline = letterOutline(70)
-
 const NARROW = 62
 const WIDE = 125
-/** Space kept to the left of the letter for its anchor points, and to the right for its handle. */
-const BEFORE = 8
-const AFTER = 30
+/** Free space around the letter, so its dots can be pulled outwards. */
+const MARGIN = 14
+/** The dot that is highlighted until another one is chosen: the top of the letter. */
+const FIRST_DOT = 22
+
+const dotLabel = (index: number) =>
+  `Dot ${index + 1} of ${anchorCount} on the letter a. Arrow keys move it, Enter goes to the next dot.`
+
+const initialOutline = letterOutline(97)
+const initialView = [initialOutline.left - 20, letterBox.top - 20, letterBox.width + 40, letterBox.height + 40]
 
 /**
- * The hero panel, with two controls. The edge between the panels changes the width of a real
- * container: the name moves along the font's width axis and the roles reflow with container
- * queries. The letter beside it is a vector outline that can be stretched directly, by dragging
- * the letter or its handle. Moving the edge also gives the letter more or less room.
+ * The hero panel, with two things to try. The edge between the panels changes the width of a
+ * real container: the name moves along the font's width axis and the roles reflow with container
+ * queries. The letter beside it is a vector outline, and each of its dots can be pulled to
+ * reshape it. Moving the edge also makes the letter wider or narrower.
  */
 export function NameResizer() {
   const track = useRef<HTMLDivElement>(null)
@@ -28,46 +33,43 @@ export function NameResizer() {
   const handle = useRef<HTMLDivElement>(null)
   const letter = useRef<SVGSVGElement>(null)
   const stage = useRef<HTMLDivElement>(null)
-  const letterHandle = useRef<HTMLDivElement>(null)
-  const letterParts = useRef<Record<string, SVGPathElement | null>>({})
+  const marker = useRef<HTMLDivElement>(null)
+  const shape = useRef<SVGPathElement>(null)
+  const grab = useRef<SVGPathElement>(null)
+  const dots = useRef<SVGPathElement>(null)
   const fraction = useRef(0.76)
   const demo = useRef<{ stop: () => void } | null>(null)
   const drag = useRef<{ x: number; width: number } | null>(null)
-  const letterDrag = useRef<{ x: number; width: number } | null>(null)
-  /** The chosen letter width, and the part of it that follows the panel edge. */
-  const stretch = useRef<number | null>(null)
-  const following = useRef(0)
-  const scale = useRef(1)
-
+  const dotDrag = useRef<{ x: number; y: number } | null>(null)
+  const stretch = useRef(97)
+  const offsets = useRef(noOffsets())
+  const activeDot = useRef(FIRST_DOT)
+  /** How the letter is placed on screen: pixels per font unit, and the unit at the top left corner. */
+  const view = useRef({ scale: 1, x: 0, y: 0, width: 0, height: 0 })
   const room = () => (track.current?.clientWidth ?? 0) - HANDLE
   const startFraction = () => Number(getComputedStyle(track.current!).getPropertyValue('--start')) || 0.76
   const minimum = () => clamp(300 / Math.max(room(), 1), 0.24, 0.62)
 
-  /** Draws the letter at a size that leaves room for its widest form, and puts its handle on the edge. */
-  const drawLetter = (next: number) => {
+  const drawLetter = () => {
     const { clientWidth, clientHeight } = stage.current!
-    const space = clientWidth - BEFORE - AFTER
-    if (space <= 0 || clientHeight <= 0) return
-    const shown = clamp(next, NARROW, WIDE)
-    stretch.current = shown
-
-    scale.current = Math.min((clientHeight - 2 * BEFORE) / letterHeight.height, space / letterWidth(WIDE))
-    const outline = letterOutline(shown)
-    const height = clientHeight / scale.current
-    const top = letterHeight.top - (height - letterHeight.height) / 2
-    letter.current!.setAttribute(
-      'viewBox',
-      [outline.left - BEFORE / scale.current, top, clientWidth / scale.current, height].join(' '),
+    if (clientWidth <= 2 * MARGIN || clientHeight <= 2 * MARGIN) return
+    const outline = letterOutline(stretch.current, offsets.current)
+    const scale = Math.min(
+      (clientHeight - 2 * MARGIN) / letterBox.height,
+      (clientWidth - 2 * MARGIN) / letterBox.width,
     )
-    for (const [part, element] of Object.entries(letterParts.current)) {
-      element?.setAttribute('d', outline[part as 'shape'])
-    }
+    const [width, height] = [clientWidth / scale, clientHeight / scale]
+    const x = outline.left - MARGIN / scale
+    const y = letterBox.top - (height - letterBox.height) / 2
+    view.current = { scale, x, y, width, height }
 
-    const slider = letterHandle.current!
-    slider.style.translate = `${BEFORE + letterWidth(shown) * scale.current}px 0`
-    slider.dataset.ready = ''
-    slider.setAttribute('aria-valuenow', String(Math.round(shown)))
-    slider.setAttribute('aria-valuetext', `${Math.round(shown)}% of normal width`)
+    letter.current!.setAttribute('viewBox', [x, y, width, height].join(' '))
+    shape.current!.setAttribute('d', outline.shape)
+    grab.current!.setAttribute('d', outline.shape)
+    dots.current!.setAttribute('d', dotsPath(outline.dots, (scale > 0.35 ? 9 : 7) / scale))
+    const [dotX, dotY] = outline.dots[activeDot.current]
+    marker.current!.style.translate = `${(dotX - x) * scale}px ${(dotY - y) * scale}px`
+    marker.current!.dataset.ready = ''
   }
 
   const apply = (next: number) => {
@@ -86,15 +88,13 @@ export function NameResizer() {
     // The side bearing of the M grows with its width; this keeps both lines on one edge.
     name.current!.style.setProperty('--bearing', String(0.02 + progress * 0.055))
 
-    // The letter opens up as the name closes, on top of any width chosen by dragging it.
+    // The letter opens up as the name closes. Any dots that were moved keep their offset.
     // On phones it sits below the panel at a fixed size, so it follows the drag distance instead.
     const panel = stage.current!.parentElement!.clientWidth
     const stacked = panel > total
     const open = stacked ? (1 - fraction.current) / (1 - minimum()) : (panel - 150) / 450
-    const follow = NARROW + clamp(open, 0, 1) * (WIDE - NARROW)
-    const chosen = stretch.current === null ? follow : stretch.current + follow - following.current
-    following.current = follow
-    drawLetter(chosen)
+    stretch.current = NARROW + clamp(open, 0, 1) * (WIDE - NARROW)
+    drawLetter()
 
     const slider = handle.current!
     slider.setAttribute('aria-valuemin', String(Math.round(total * minimum())))
@@ -123,7 +123,13 @@ export function NameResizer() {
 
     const observer = new ResizeObserver(() => apply(fraction.current))
     observer.observe(element)
+
+    // Browsers ignore touch-action on shapes inside an SVG, so scrolling is stopped here while a dot is pulled.
+    const band = grab.current!
+    const keepStill = (event: TouchEvent) => event.preventDefault()
+    band.addEventListener('touchstart', keepStill, { passive: false })
     return () => {
+      band.removeEventListener('touchstart', keepStill)
       observer.disconnect()
       demo.current?.stop()
     }
@@ -133,56 +139,87 @@ export function NameResizer() {
 
   const reset = () => {
     demo.current?.stop()
-    const from = { panel: fraction.current, letter: stretch.current! }
+    const from = { panel: fraction.current, offsets: offsets.current }
     const panel = startFraction()
-    // Where the letter ends up once the panel is back: undo everything that was dragged.
-    apply(panel)
-    const letterEnd = following.current
-    apply(from.panel)
     const step = (t: number) => {
+      offsets.current = from.offsets.map((value) => value * (1 - t))
       apply(from.panel + (panel - from.panel) * t)
-      drawLetter(from.letter + (letterEnd - from.letter) * t)
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) step(1)
     else demo.current = animate(0, 1, { duration: 0.45, ease: [0.2, 0.8, 0.2, 1], onUpdate: step })
   }
 
-  const onLetterDown = (event: PointerEvent<HTMLDivElement>) => {
+  const chooseDot = (index: number) => {
+    activeDot.current = index
+    marker.current!.setAttribute('aria-label', dotLabel(index))
+    drawLetter()
+  }
+
+  /** Moves the chosen dot, and keeps it inside the panel so it can always be picked up again. */
+  const moveDot = (dx: number, dy: number) => {
+    const { scale, x, y, width, height } = view.current
+    const [dotX, dotY] = letterOutline(stretch.current, offsets.current).dots[activeDot.current]
+    const edge = 6 / scale
+    offsets.current = moveAnchor(
+      offsets.current,
+      activeDot.current,
+      clamp(dotX + dx, x + edge, x + width - edge) - dotX,
+      clamp(dotY + dy, y + edge, y + height - edge) - dotY,
+    )
+    drawLetter()
+  }
+
+  const pointerPosition = (event: PointerEvent) => {
+    const box = stage.current!.getBoundingClientRect()
+    const { scale, x, y } = view.current
+    return { x: x + (event.clientX - box.x) / scale, y: y + (event.clientY - box.y) / scale }
+  }
+  const nearestDot = (point: { x: number; y: number }) => {
+    const distances = letterOutline(stretch.current, offsets.current).dots.map(([x, y]) =>
+      Math.hypot(x - point.x, y - point.y),
+    )
+    return distances.indexOf(Math.min(...distances))
+  }
+
+  const onDotDown = (event: PointerEvent<SVGPathElement>) => {
     if (event.button !== 0) return
+    event.preventDefault()
     demo.current?.stop()
     event.currentTarget.setPointerCapture(event.pointerId)
-    event.currentTarget.dataset.dragging = ''
-    // Focus moves to the handle, so the arrow keys carry on from here.
-    letterHandle.current!.focus({ preventScroll: true })
-    event.preventDefault()
-    letterDrag.current = { x: event.clientX, width: letterWidth(stretch.current!) * scale.current }
+    stage.current!.dataset.dragging = ''
+    const point = pointerPosition(event)
+    chooseDot(nearestDot(point))
+    // Focus follows the dot, so the arrow keys can fine-tune it.
+    marker.current!.focus({ preventScroll: true })
+    dotDrag.current = point
   }
-  const onLetterMove = (event: PointerEvent<HTMLDivElement>) => {
-    if (!letterDrag.current) return
-    const width = letterDrag.current.width + event.clientX - letterDrag.current.x
-    drawLetter(stretchForWidth(width / scale.current))
+  const onDotMove = (event: PointerEvent<SVGPathElement>) => {
+    const point = pointerPosition(event)
+    if (!dotDrag.current) {
+      if (event.pointerType === 'mouse') chooseDot(nearestDot(point))
+      return
+    }
+    const before = letterOutline(stretch.current, offsets.current).dots[activeDot.current]
+    moveDot(point.x - dotDrag.current.x, point.y - dotDrag.current.y)
+    // Only count the distance the dot really moved, so it stays under the pointer at the edges.
+    const after = letterOutline(stretch.current, offsets.current).dots[activeDot.current]
+    dotDrag.current = {
+      x: dotDrag.current.x + after[0] - before[0],
+      y: dotDrag.current.y + after[1] - before[1],
+    }
   }
-  const endLetterDrag = (event: PointerEvent<HTMLDivElement>) => {
-    letterDrag.current = null
-    delete event.currentTarget.dataset.dragging
+  const endDotDrag = () => {
+    dotDrag.current = null
+    delete stage.current!.dataset.dragging
   }
-  const onLetterKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const now = stretch.current!
-    const step = event.shiftKey ? 10 : 3
-    const next = {
-      ArrowLeft: now - step,
-      ArrowDown: now - step,
-      ArrowRight: now + step,
-      ArrowUp: now + step,
-      PageDown: now - 15,
-      PageUp: now + 15,
-      Home: NARROW,
-      End: WIDE,
-    }[event.key]
-    if (next === undefined) return
+  const onDotKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = (event.shiftKey ? 12 : 3) / view.current.scale
+    const move = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[event.key]
+    if (!move && event.key !== 'Enter') return
     event.preventDefault()
     demo.current?.stop()
-    drawLetter(next)
+    if (move) moveDot(move[0], move[1])
+    else chooseDot((activeDot.current + (event.shiftKey ? anchorCount - 1 : 1)) % anchorCount)
   }
 
   const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
@@ -257,51 +294,40 @@ export function NameResizer() {
 
         <div className="resizer-gap" />
         <div className="resizer-outline">
-          <div
-            ref={stage}
-            className="letter-stage"
-            onPointerDown={onLetterDown}
-            onPointerMove={onLetterMove}
-            onLostPointerCapture={endLetterDrag}
-          >
+          <div ref={stage} className="letter-stage">
             <svg
               ref={letter}
               aria-hidden
               preserveAspectRatio="xMinYMid meet"
-              viewBox={initialOutline.viewBox}
+              viewBox={initialView.join(' ')}
               className="letter"
             >
-              {(['handles', 'shape', 'controls', 'anchors'] as const).map((part) => (
-                <path
-                  key={part}
-                  ref={(element) => {
-                    letterParts.current[part] = element
-                  }}
-                  className={`letter-${part}`}
-                  d={initialOutline[part]}
-                  pathLength={part === 'shape' ? 1 : undefined}
-                />
-              ))}
+              <path ref={shape} className="letter-shape" d={initialOutline.shape} pathLength={1} />
+              <path ref={dots} className="letter-dots" d={dotsPath(initialOutline.dots, 16)} />
+              {/* An invisible band along the outline. It picks up the nearest dot, so nobody has to hit it exactly. */}
+              <path
+                ref={grab}
+                className="letter-grab"
+                d={initialOutline.shape}
+                onPointerDown={onDotDown}
+                onPointerMove={onDotMove}
+                onLostPointerCapture={endDotDrag}
+              />
             </svg>
+            {/* The application role is for widgets with their own keys, which the lint rules do not count as interactive. */}
+            {/* eslint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
             <div
-              ref={letterHandle}
-              role="slider"
+              ref={marker}
+              role="application"
               tabIndex={0}
-              aria-label="Width of the letter a"
-              aria-orientation="horizontal"
-              aria-valuemin={NARROW}
-              aria-valuemax={WIDE}
-              aria-valuenow={100}
-              className="letter-handle"
-              onKeyDown={onLetterKey}
-            >
-              <span className="letter-grip">
-                <GripVertical aria-hidden size={20} />
-              </span>
-            </div>
+              aria-label={dotLabel(FIRST_DOT)}
+              className="letter-marker"
+              onKeyDown={onDotKey}
+            />
+            {/* eslint-enable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */}
           </div>
           <div className="resizer-caption">
-            <p>The “a” in my name as a vector outline. Drag it to change its width.</p>
+            <p>The “a” in my name as a vector outline. Drag its dots to reshape it.</p>
             <button type="button" onClick={reset} className="link min-h-11 min-w-11 text-left font-semibold">
               Reset
             </button>
